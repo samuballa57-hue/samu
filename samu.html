@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Snake Game</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #111;
+    color: #fff;
+    text-align: center;
+  }
+  canvas {
+    background: #000;
+    margin-top: 10px;
+    border: 2px solid #fff;
+  }
+  .controls {
+    margin-top: 10px;
+  }
+  label {
+    margin-right: 10px;
+  }
+</style>
+</head>
+
+<body>
+
+<h1>🐍 Snake Game</h1>
+
+<div class="controls">
+  <label>Speed:
+    <input type="number" id="speed" value="10" min="1" max="20">
+  </label>
+
+  <label>
+    <input type="checkbox" id="invisibleWall"> Invisible Wall
+  </label>
+
+  <label>
+    <input type="checkbox" id="poisonMode"> Poison Mode
+  </label>
+
+  <label>Grid Size:
+    <input type="text" id="gridSize" value="15,12">
+  </label>
+
+  <button onclick="startGame()">Start</button>
+</div>
+
+<canvas id="game" width="600" height="480"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let snake, food, poison, dx, dy, gridX, gridY, speed;
+let invisibleWall = false;
+let poisonMode = false;
+let gameLoop;
+
+function startGame() {
+  clearInterval(gameLoop);
+
+  speed = Number(document.getElementById("speed").value);
+  invisibleWall = document.getElementById("invisibleWall").checked;
+  poisonMode = document.getElementById("poisonMode").checked;
+
+  const [x, y] = document.getElementById("gridSize").value.split(",").map(Number);
+  gridX = x || 15;
+  gridY = y || 12;
+
+  snake = [{x: 5, y: 5}];
+  dx = 1;
+  dy = 0;
+
+  food = randomPosition();
+  poison = randomPosition();
+
+  gameLoop = setInterval(update, 200 / speed);
+}
+
+function randomPosition() {
+  return {
+    x: Math.floor(Math.random() * gridX),
+    y: Math.floor(Math.random() * gridY)
+  };
+}
+
+function update() {
+  const head = {
+    x: snake[0].x + dx,
+    y: snake[0].y + dy
+  };
+
+  if (invisibleWall) {
+    head.x = (head.x + gridX) % gridX;
+    head.y = (head.y + gridY) % gridY;
+  } else {
+    if (head.x < 0 || head.y < 0 || head.x >= gridX || head.y >= gridY) {
+      return gameOver();
+    }
+  }
+
+  if (snake.some(s => s.x === head.x && s.y === head.y)) {
+    return gameOver();
+  }
+
+  snake.unshift(head);
+
+  if (head.x === food.x && head.y === food.y) {
+    food = randomPosition();
+  } else {
+    snake.pop();
+  }
+
+  if (poisonMode && head.x === poison.x && head.y === poison.y) {
+    return gameOver();
+  }
+
+  draw();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const cellW = canvas.width / gridX;
+  const cellH = canvas.height / gridY;
+
+  ctx.fillStyle = "lime";
+  snake.forEach(s => ctx.fillRect(s.x * cellW, s.y * cellH, cellW, cellH));
+
+  ctx.fillStyle = "red";
+  ctx.fillRect(food.x * cellW, food.y * cellH, cellW, cellH);
+
+  if (poisonMode) {
+    ctx.fillStyle = "purple";
+    ctx.fillRect(poison.x * cellW, poison.y * cellH, cellW, cellH);
+  }
+}
+
+function gameOver() {
+  clearInterval(gameLoop);
+  alert("Game Over 🐍");
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowUp" && dy === 0) [dx, dy] = [0, -1];
+  if (e.key === "ArrowDown" && dy === 0) [dx, dy] = [0, 1];
+  if (e.key === "ArrowLeft" && dx === 0) [dx, dy] = [-1, 0];
+  if (e.key === "ArrowRight" && dx === 0) [dx, dy] = [1, 0];
+});
+</script>
+
+</body>
+</html>
